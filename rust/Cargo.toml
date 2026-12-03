@@ -1,0 +1,23 @@
+[package]
+name = "rust_lib_oura_ring_app"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+anyhow = "1"
+async-trait = "0.1"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+
+# Núcleo de open_health / open_oura (MIT). Las tres revisiones de open_oura deben
+# coincidir con las que usa oura-core para que los tipos sean los mismos.
+oura-core = { git = "https://github.com/Th0rgal/open_health", rev = "8f616ec5bdf569e7faecbcefa2b8eff6f69ae2bc" }
+oura-link = { git = "https://github.com/Th0rgal/open_oura", rev = "4f7957d3304c4084f0e1e703f3d84606bf10b781", default-features = false }
+oura-protocol = { git = "https://github.com/Th0rgal/open_oura", rev = "4f7957d3304c4084f0e1e703f3d84606bf10b781" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
