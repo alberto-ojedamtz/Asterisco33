@@ -123,7 +123,11 @@ class _HomePageState extends State<HomePage> {
     if (ok != true) return;
     await _run('Emparejando…', () async {
       final r = await ring.pair(onStatus: _setStatus);
-      return 'Anillo ${r.serial} emparejado. Respalda la clave en Ajustes.';
+      if (r.measurementsError != null) {
+        return 'Anillo ${r.pair.serial} emparejado y clave guardada, pero no se '
+            'pudieron activar las mediciones. Reinténtalo en Ajustes.';
+      }
+      return 'Anillo ${r.pair.serial} emparejado. Respalda la clave en Ajustes.';
     });
   }
 

@@ -17,6 +17,7 @@ class RingService {
   final KeyStore keys;
 
   static const _scanTimeout = Duration(seconds: 15);
+  static const _enableTimeout = Duration(seconds: 30);
 
   Future<String> dbPath() async {
     final dir = await getApplicationSupportDirectory();
@@ -155,19 +156,27 @@ class RingService {
   }
 
   /// Empareja un anillo restablecido de fábrica y guarda la clave al instante.
-  Future<PairResult> pair({void Function(String)? onStatus}) {
+  ///
+  /// Activar las mediciones es un paso aparte: si el anillo no contesta, el
+  /// emparejamiento sigue siendo válido y se puede reintentar desde Ajustes.
+  Future<({PairResult pair, String? measurementsError})> pair(
+      {void Function(String)? onStatus}) {
     return withRing((link) async {
       onStatus?.call('Instalando una clave nueva en el anillo…');
       final existing = await keys.keyHex();
       final result = await link.pair(existingKeyHex: existing);
       await keys.saveKey(result.keyHex, result.serial);
-      onStatus?.call('Activando mediciones de pulso y SpO2…');
+      onStatus?.call('Clave guardada. Activando mediciones de pulso y SpO2…');
+      String? error;
       try {
-        await link.enableMeasurements(keyHex: result.keyHex);
-      } catch (_) {
-        // Se puede reintentar desde Ajustes.
+        await link
+            .enableMeasurements(keyHex: result.keyHex)
+            .timeout(_enableTimeout);
+      } catch (e) {
+        link.cancel(reason: 'tiempo agotado');
+        error = '$e';
       }
-      return result;
+      return (pair: result, measurementsError: error);
     }, onStatus: onStatus);
   }
 
@@ -193,7 +202,11 @@ class RingService {
   Future<List<String>> enableMeasurements({void Function(String)? onStatus}) async {
     final key = await keys.keyHex();
     if (key == null) throw RingException('Primero empareja el anillo.');
-    return withRing((link) => link.enableMeasurements(keyHex: key), onStatus: onStatus);
+    return withRing(
+        (link) => link.enableMeasurements(keyHex: key).timeout(_enableTimeout,
+            onTimeout: () => throw RingException(
+                'El anillo no respondió. Ponlo en el cargador y vuelve a intentar.')),
+        onStatus: onStatus);
   }
 }
 

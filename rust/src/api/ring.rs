@@ -9,13 +9,11 @@
 use std::sync::{Arc, Mutex};
 
 use oura_core::RingSession;
-use oura_link::OuraClient;
-use oura_protocol::protocol::{feature, feature_mode};
 use tokio::sync::broadcast;
 
 use crate::frb_generated::StreamSink;
 use crate::internal::{
-    on_runtime, parse_key, DartTransport, ProgressSink, SinkWriter, WriterHandle,
+    enable_inner, on_runtime, DartTransport, ProgressSink, SinkWriter, WriterHandle, ENABLE_TIMEOUT,
 };
 
 #[flutter_rust_bridge::frb(init)]
@@ -144,28 +142,11 @@ impl RingLink {
             writer: self.writer.clone(),
         };
         on_runtime(async move {
-            let key = parse_key(&key_hex)?;
-            let client = OuraClient::new(transport);
-            client.authenticate(&key).await?;
-            client
-                .set_feature_mode(feature::DAYTIME_HR, feature_mode::AUTOMATIC)
-                .await?;
-            client
-                .set_feature_mode(feature::SPO2, feature_mode::AUTOMATIC)
-                .await?;
-            let mut out = Vec::new();
-            for (label, id) in [
-                ("Pulso diurno", feature::DAYTIME_HR),
-                ("Pulso en ejercicio", feature::EXERCISE_HR),
-                ("SpO2", feature::SPO2),
-                ("Pulso en reposo", feature::RESTING_HR),
-            ] {
-                match client.feature_status(id).await {
-                    Ok(s) => out.push(format!("{label}: modo {} estado {}", s.mode, s.state)),
-                    Err(e) => out.push(format!("{label}: error {e}")),
-                }
-            }
-            Ok(out)
+            tokio::time::timeout(ENABLE_TIMEOUT, enable_inner(transport, key_hex))
+                .await
+                .map_err(|_| {
+                    anyhow::anyhow!("el anillo no respondió a tiempo al activar las mediciones")
+                })?
         })
         .await
     }

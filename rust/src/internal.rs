@@ -5,6 +5,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use async_trait::async_trait;
 use oura_core::{BleWriter, SyncProgressListener};
 use oura_link::transport::Transport;
+use oura_link::OuraClient;
+use oura_protocol::protocol::{feature, feature_mode};
 use tokio::sync::broadcast;
 
 use crate::api::ring::SyncProgress;
@@ -92,4 +94,35 @@ pub(crate) fn parse_key(hex: &str) -> anyhow::Result<[u8; 16]> {
         *byte = u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16)?;
     }
     Ok(key)
+}
+
+/// Tiempo máximo para activar las mediciones; el anillo a veces no contesta.
+pub(crate) const ENABLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(20);
+
+pub(crate) async fn enable_inner(
+    transport: DartTransport,
+    key_hex: String,
+) -> anyhow::Result<Vec<String>> {
+    let key = parse_key(&key_hex)?;
+    let client = OuraClient::new(transport);
+    client.authenticate(&key).await?;
+    client
+        .set_feature_mode(feature::DAYTIME_HR, feature_mode::AUTOMATIC)
+        .await?;
+    client
+        .set_feature_mode(feature::SPO2, feature_mode::AUTOMATIC)
+        .await?;
+    let mut out = Vec::new();
+    for (label, id) in [
+        ("Pulso diurno", feature::DAYTIME_HR),
+        ("Pulso en ejercicio", feature::EXERCISE_HR),
+        ("SpO2", feature::SPO2),
+        ("Pulso en reposo", feature::RESTING_HR),
+    ] {
+        match client.feature_status(id).await {
+            Ok(s) => out.push(format!("{label}: modo {} estado {}", s.mode, s.state)),
+            Err(e) => out.push(format!("{label}: error {e}")),
+        }
+    }
+    Ok(out)
 }
