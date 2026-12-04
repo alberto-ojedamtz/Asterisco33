@@ -21,3 +21,7 @@ oura-protocol = { git = "https://github.com/Th0rgal/open_oura", rev = "4f7957d33
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+# oura-link con arreglos para que la sincronización termine en Ring 4 (rust/vendor/PATCHES.md).
+[patch."https://github.com/Th0rgal/open_oura"]
+oura-link = { path = "vendor/oura-link" }

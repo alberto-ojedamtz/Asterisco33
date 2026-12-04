@@ -140,6 +140,8 @@ class _HomePageState extends State<HomePage> {
               'auth' => 'Autenticando…',
               'setup' => 'Preparando…',
               'time' => 'Ajustando la hora del anillo…',
+              'sync' when p.bytesLeft == BigInt.zero && p.eventsSynced > 0 =>
+                'Terminando: ${p.eventsSynced} eventos descargados…',
               'sync' => 'Descargando: ${p.eventsSynced} eventos (faltan $kb KB)',
               _ => p.stage,
             });
