@@ -12,6 +12,18 @@ sin la app ni la nube de Oura. Tus datos se quedan en una base SQLite en el tel�
 
 Probado por esos proyectos en Ring 3, Ring 4 y Ring 5.
 
+## Pantallas
+
+- **Hoy**: puntaje de sueño, pasos y días para tu próxima dosis; resumen de la noche, actividad, signos vitales y Wegovy.
+- **Sueño**: puntaje, hipnograma con fases (profundo, ligero, REM, despierto), detalles de la noche, pulso nocturno y últimas 7 noches.
+- **Actividad**: pasos, calorías (totales y activas), distancia, movimiento por hora, actividad detectada, entrenamientos manuales y últimos 7 días.
+- **Salud**: registro de dosis de Wegovy (mg, sitio de inyección con rotación sugerida, síntomas), próxima dosis y bitácora de peso con gráfica e IMC.
+- **Progreso**: fotos de frente, lado y espalda con medidas (cuello, pecho, cintura, cadera, brazo, muslo), comparación antes/después.
+- **Ajustes**: perfil (sexo, edad, estatura), metas y opciones del anillo.
+
+Todo se guarda solo en el teléfono: los datos del anillo en `oura.db`, tu bitácora en
+`journal.json` y las fotos en la carpeta `fotos/` de la app.
+
 ## Qué obtienes y qué no
 
 | Sí | No |

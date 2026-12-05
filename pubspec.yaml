@@ -41,6 +41,7 @@ dependencies:
   rust_lib_oura_ring_app:
     path: rust_builder
   flutter_rust_bridge: 2.13.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
